@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if produto else 'Novo' }} Produto{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h3>{{ '✏️ Editar' if produto else '➕ Novo' }} Produto</h3>
+
+        <form method="POST" onsubmit="return validarFormProduto()" novalidate>
+          <div class="mb-3">
+            <label class="form-label">Nome *</label>
+            <input type="text" name="nome" id="p_nome" class="form-control" required
+                   value="{{ produto.nome if produto else '' }}">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Descrição</label>
+            <textarea name="descricao" class="form-control" rows="2">{{ produto.descricao if produto else '' }}</textarea>
+          </div>
+
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Código *</label>
+              <input type="text" name="codigo" id="p_codigo" class="form-control" required
+                     value="{{ produto.codigo if produto else '' }}">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Preço (R$) *</label>
+              <input type="number" step="0.01" min="0" name="preco" id="p_preco"
+                     class="form-control" required
+                     value="{{ produto.preco if produto else '' }}">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Estoque *</label>
+              <input type="number" min="0" name="estoque" id="p_estoque"
+                     class="form-control" required
+                     value="{{ produto.estoque if produto else '' }}">
+            </div>
+          </div>
+
+          <button class="btn btn-success">Salvar</button>
+          <a href="{{ url_for('produtos_lista') }}" class="btn btn-secondary">Cancelar</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

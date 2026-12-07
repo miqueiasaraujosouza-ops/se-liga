@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Cadastro{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h3 class="text-center mb-4">📝 Cadastro de Usuário</h3>
+
+        <form method="POST" action="{{ url_for('cadastro') }}" onsubmit="return validarCadastro()" novalidate>
+          <div class="mb-3">
+            <label class="form-label">Nome completo *</label>
+            <input type="text" name="nome" id="nome" class="form-control" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">CPF *</label>
+            <input type="text" name="cpf" id="cpf" class="form-control"
+                   maxlength="14" oninput="mascaraCPF(this)" required
+                   placeholder="000.000.000-00">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">E-mail *</label>
+            <input type="email" name="email" id="email" class="form-control" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Senha *</label>
+            <input type="password" name="senha" id="senha" class="form-control"
+                   oninput="mostrarForcaSenha()" required>
+            <small id="forcaSenha" class="form-text text-muted">
+              Mín. 8 caracteres com maiúscula, minúscula, número e símbolo.
+            </small>
+          </div>
+
+          <button class="btn btn-success w-100">Cadastrar</button>
+        </form>
+
+        <p class="mt-3 text-center mb-0">
+          Já tem conta? <a href="{{ url_for('login') }}">Entrar</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

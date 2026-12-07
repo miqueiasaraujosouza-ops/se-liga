@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if cliente else 'Novo' }} Cliente{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h3>{{ '✏️ Editar' if cliente else '➕ Novo' }} Cliente</h3>
+
+        <form method="POST" onsubmit="return validarFormCliente()" novalidate>
+          <div class="mb-3">
+            <label class="form-label">Nome *</label>
+            <input type="text" name="nome" id="nome" class="form-control" required
+                   value="{{ cliente.nome if cliente else '' }}">
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">CPF *</label>
+              <input type="text" name="cpf" id="cpf" class="form-control" required
+                     maxlength="14" oninput="mascaraCPF(this)"
+                     value="{{ cliente.cpf if cliente else '' }}">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Telefone *</label>
+              <input type="text" name="telefone" id="telefone" class="form-control" required
+                     maxlength="15" oninput="mascaraTelefone(this)"
+                     value="{{ cliente.telefone if cliente else '' }}">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">E-mail *</label>
+            <input type="email" name="email" id="email" class="form-control" required
+                   value="{{ cliente.email if cliente else '' }}">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Endereço</label>
+            <input type="text" name="endereco" class="form-control"
+                   value="{{ cliente.endereco if cliente else '' }}">
+          </div>
+
+          <button class="btn btn-success">Salvar</button>
+          <a href="{{ url_for('clientes_lista') }}" class="btn btn-secondary">Cancelar</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

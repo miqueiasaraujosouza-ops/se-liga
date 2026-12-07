@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2 class="mb-4">📊 Dashboard</h2>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card text-bg-primary shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Clientes</h5>
+        <h1 class="display-4">{{ total_clientes }}</h1>
+        <a href="{{ url_for('clientes_lista') }}" class="btn btn-light btn-sm">Gerenciar</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card text-bg-success shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Produtos</h5>
+        <h1 class="display-4">{{ total_produtos }}</h1>
+        <a href="{{ url_for('produtos_lista') }}" class="btn btn-light btn-sm">Gerenciar</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card text-bg-dark shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Logado como</h5>
+        <p class="mb-1 fw-bold">{{ current_user.nome }}</p>
+        <small>{{ current_user.email }}</small><br>
+        <small>Perfil: {{ current_user.perfil }}</small>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
