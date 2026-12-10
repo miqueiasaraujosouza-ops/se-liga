@@ -1,11 +1,10 @@
 import os
-import re
 from flask import Flask, render_template, request, redirect, url_for, flash, abort
 from flask_login import (LoginManager, login_user, logout_user,
                          login_required, current_user)
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from models import db, Usuario, Cliente, Produto
+from models import db, Usuario, Cliente, Produto, Venda, ItemVenda
 from validators import (limpar_digitos, validar_cpf, validar_email,
                         validar_telefone, senha_forte)
 
@@ -15,11 +14,10 @@ from validators import (limpar_digitos, validar_cpf, validar_email,
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'troque-esta-chave-em-producao-12345')
 
-# Caminho absoluto do banco (evita erro no Windows)
 basedir = os.path.abspath(os.path.dirname(__file__))
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(basedir, 'sgc.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['WTF_CSRF_ENABLED'] = False  # simplificação didática
+app.config['WTF_CSRF_ENABLED'] = False
 
 db.init_app(app)
 
@@ -115,10 +113,14 @@ def cadastro():
 @app.route('/dashboard')
 @login_required
 def dashboard():
+    faturamento = (db.session.query(db.func.coalesce(db.func.sum(Venda.total), 0))
+                   .filter(Venda.status == 'concluida').scalar())
     return render_template(
         'dashboard.html',
         total_clientes=Cliente.query.count(),
         total_produtos=Produto.query.count(),
+        total_vendas=Venda.query.count(),
+        faturamento=faturamento,
     )
 
 
@@ -175,6 +177,9 @@ def cliente_editar(id):
 @login_required
 def cliente_excluir(id):
     cliente = db.session.get(Cliente, id) or abort(404)
+    if cliente.vendas:
+        flash('Não é possível excluir: cliente possui vendas registradas.', 'warning')
+        return redirect(url_for('clientes_lista'))
     db.session.delete(cliente)
     db.session.commit()
     flash('Cliente excluído.', 'info')
@@ -263,6 +268,9 @@ def produto_editar(id):
 @login_required
 def produto_excluir(id):
     p = db.session.get(Produto, id) or abort(404)
+    if p.itens_venda:
+        flash('Não é possível excluir: produto possui vendas registradas.', 'warning')
+        return redirect(url_for('produtos_lista'))
     db.session.delete(p)
     db.session.commit()
     flash('Produto excluído.', 'info')
@@ -303,6 +311,139 @@ def _coletar_e_validar_produto(id_atual):
 
 
 # ------------------------------------------------------------------ #
+#  VENDAS — CRUD                                                     #
+# ------------------------------------------------------------------ #
+@app.route('/vendas')
+@login_required
+def vendas_lista():
+    busca = request.args.get('q', '').strip()
+    status = request.args.get('status', '').strip()
+
+    query = Venda.query
+    if busca:
+        query = query.join(Cliente).filter(Cliente.nome.ilike(f'%{busca}%'))
+    if status in ('concluida', 'cancelada'):
+        query = query.filter(Venda.status == status)
+
+    vendas = query.order_by(Venda.id.desc()).all()
+    return render_template('vendas/lista.html',
+                           vendas=vendas, busca=busca, status=status)
+
+
+@app.route('/vendas/nova', methods=['GET', 'POST'])
+@login_required
+def venda_nova():
+    clientes = Cliente.query.order_by(Cliente.nome).all()
+    produtos = Produto.query.order_by(Produto.nome).all()
+
+    if request.method == 'POST':
+        cliente_id = request.form.get('cliente_id', type=int)
+        observacao = request.form.get('observacao', '').strip()
+
+        prod_ids = request.form.getlist('produto_id')
+        quantidades = request.form.getlist('quantidade')
+
+        if not cliente_id:
+            flash('Selecione um cliente.', 'danger')
+            return render_template('vendas/form.html',
+                                   clientes=clientes, produtos=produtos, venda=None)
+
+        linhas = []
+        for pid, qtd in zip(prod_ids, quantidades):
+            if not pid:
+                continue
+            try:
+                pid = int(pid)
+                qtd = int(qtd)
+            except (TypeError, ValueError):
+                continue
+            if qtd <= 0:
+                continue
+            linhas.append((pid, qtd))
+
+        if not linhas:
+            flash('Adicione ao menos um produto à venda.', 'danger')
+            return render_template('vendas/form.html',
+                                   clientes=clientes, produtos=produtos, venda=None)
+
+        necessidades = {}
+        for pid, qtd in linhas:
+            necessidades[pid] = necessidades.get(pid, 0) + qtd
+
+        for pid, qtd_necessaria in necessidades.items():
+            produto = db.session.get(Produto, pid)
+            if not produto:
+                flash(f'Produto ID {pid} não encontrado.', 'danger')
+                return render_template('vendas/form.html',
+                                       clientes=clientes, produtos=produtos, venda=None)
+            if produto.estoque < qtd_necessaria:
+                flash(f'Estoque insuficiente para "{produto.nome}" '
+                      f'(disponível: {produto.estoque}, necessário: {qtd_necessaria}).',
+                      'danger')
+                return render_template('vendas/form.html',
+                                       clientes=clientes, produtos=produtos, venda=None)
+
+        venda = Venda(cliente_id=cliente_id,
+                      usuario_id=current_user.id,
+                      observacao=observacao or None,
+                      status='concluida')
+
+        for pid, qtd in linhas:
+            produto = db.session.get(Produto, pid)
+            item = ItemVenda(produto_id=pid,
+                             quantidade=qtd,
+                             preco_unitario=produto.preco)
+            venda.itens.append(item)
+            produto.estoque -= qtd
+
+        venda.recalcular_total()
+        db.session.add(venda)
+        db.session.commit()
+        flash(f'Venda #{venda.id} registrada com sucesso!', 'success')
+        return redirect(url_for('vendas_lista'))
+
+    return render_template('vendas/form.html',
+                           clientes=clientes, produtos=produtos, venda=None)
+
+
+@app.route('/vendas/<int:id>')
+@login_required
+def venda_detalhe(id):
+    venda = db.session.get(Venda, id) or abort(404)
+    return render_template('vendas/detalhe.html', venda=venda)
+
+
+@app.route('/vendas/<int:id>/cancelar', methods=['POST'])
+@login_required
+def venda_cancelar(id):
+    venda = db.session.get(Venda, id) or abort(404)
+    if venda.status == 'cancelada':
+        flash('Esta venda já está cancelada.', 'warning')
+        return redirect(url_for('venda_detalhe', id=id))
+
+    for item in venda.itens:
+        item.produto.estoque += item.quantidade
+
+    venda.status = 'cancelada'
+    db.session.commit()
+    flash(f'Venda #{venda.id} cancelada e estoque devolvido.', 'info')
+    return redirect(url_for('venda_detalhe', id=id))
+
+
+@app.route('/vendas/<int:id>/excluir', methods=['POST'])
+@login_required
+def venda_excluir(id):
+    venda = db.session.get(Venda, id) or abort(404)
+    if venda.status != 'cancelada':
+        for item in venda.itens:
+            item.produto.estoque += item.quantidade
+    db.session.delete(venda)
+    db.session.commit()
+    flash('Venda excluída.', 'info')
+    return redirect(url_for('vendas_lista'))
+
+
+# ------------------------------------------------------------------ #
 #  Init                                                              #
 # ------------------------------------------------------------------ #
 with app.app_context():
@@ -310,3 +451,13 @@ with app.app_context():
 
 if __name__ == '__main__':
     app.run(debug=True)
+    
+    
+    import os
+print("\n--- VERIFICANDO PASTA DE TEMPLATES ---")
+caminho_vendas = os.path.join(app.template_folder, 'vendas')
+if os.path.exists(caminho_vendas):
+    print("A PASTA VENDAS EXISTE E CONTÉM:", os.listdir(caminho_vendas))
+else:
+    print("ERRO FATAL: A PASTA VENDAS NÃO EXISTE NO CAMINHO:", caminho_vendas)
+print("--------------------------------------\n")

@@ -10,16 +10,14 @@ def validar_cpf(cpf: str) -> bool:
     cpf = limpar_digitos(cpf)
     if len(cpf) != 11:
         return False
-    if cpf == cpf[0] * 11:          # 111.111.111-11, etc.
+    if cpf == cpf[0] * 11:
         return False
-    # Primeiro dígito verificador
     soma = sum(int(cpf[i]) * (10 - i) for i in range(9))
     resto = (soma * 10) % 11
     if resto == 10:
         resto = 0
     if resto != int(cpf[9]):
         return False
-    # Segundo dígito verificador
     soma = sum(int(cpf[i]) * (11 - i) for i in range(10))
     resto = (soma * 10) % 11
     if resto == 10:
@@ -33,8 +31,7 @@ def validar_email(email: str) -> bool:
 
 
 def validar_telefone(tel: str) -> bool:
-    tel = limpar_digitos(tel)
-    return len(tel) in (10, 11)
+    return len(limpar_digitos(tel)) in (10, 11)
 
 
 def senha_forte(senha: str) -> bool:

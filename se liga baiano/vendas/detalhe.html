@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Venda #{{ venda.id }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>🧾 Venda #{{ venda.id }}</h2>
+    <a href="{{ url_for('vendas_lista') }}" class="btn btn-secondary">Voltar</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Cliente</h6>
+                <p class="fw-bold mb-0">{{ venda.cliente.nome }}</p>
+                <small>{{ venda.cliente.email }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Data</h6>
+                <p class="fw-bold mb-0">{{ venda.data.strftime('%d/%m/%Y %H:%M') }}</p>
+                <small>Por {{ venda.usuario.nome }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Status</h6>
+                {% if venda.status == 'concluida' %}
+                <span class="badge bg-success fs-6">Concluída</span>
+                {% else %}
+                <span class="badge bg-danger fs-6">Cancelada</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table bg-white">
+        <thead class="table-dark">
+            <tr>
+                <th>Produto</th>
+                <th>Código</th>
+                <th>Qtd</th>
+                <th>Preço unit.</th>
+                <th class="text-end">Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in venda.itens %}
+            <tr>
+                <td>{{ item.produto.nome }}</td>
+                <td><span class="badge bg-secondary">{{ item.produto.codigo }}</span></td>
+                <td>{{ item.quantidade }}</td>
+                <td>R$ {{ '%.2f'|format(item.preco_unitario) }}</td>
+                <td class="text-end">R$ {{ '%.2f'|format(item.subtotal) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr class="fw-bold">
+                <td colspan="4" class="text-end">Total:</td>
+                <td class="text-end">R$ {{ '%.2f'|format(venda.total) }}</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+{% if venda.observacao %}
+<p class="text-muted"><strong>Observação:</strong> {{ venda.observacao }}</p>
+{% endif %}
+
+{% if venda.status == 'concluida' %}
+<form action="{{ url_for('venda_cancelar', id=venda.id) }}" method="POST"
+    onsubmit="return confirm('Cancelar venda #{{ venda.id }}? O estoque será devolvido.')">
+    <button class="btn btn-warning">Cancelar Venda</button>
+</form>
+{% endif %}
+{% endblock %}

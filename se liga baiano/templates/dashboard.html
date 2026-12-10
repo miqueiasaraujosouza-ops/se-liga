@@ -4,7 +4,7 @@
 <h2 class="mb-4">📊 Dashboard</h2>
 
 <div class="row g-4">
-  <div class="col-md-4">
+  <div class="col-md-3">
     <div class="card text-bg-primary shadow-sm">
       <div class="card-body">
         <h5 class="card-title">Clientes</h5>
@@ -14,7 +14,7 @@
     </div>
   </div>
 
-  <div class="col-md-4">
+  <div class="col-md-3">
     <div class="card text-bg-success shadow-sm">
       <div class="card-body">
         <h5 class="card-title">Produtos</h5>
@@ -24,13 +24,22 @@
     </div>
   </div>
 
-  <div class="col-md-4">
+  <div class="col-md-3">
+    <div class="card text-bg-warning shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Vendas</h5>
+        <h1 class="display-4">{{ total_vendas }}</h1>
+        <a href="{{ url_for('vendas_lista') }}" class="btn btn-light btn-sm">Gerenciar</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
     <div class="card text-bg-dark shadow-sm">
       <div class="card-body">
-        <h5 class="card-title">Logado como</h5>
-        <p class="mb-1 fw-bold">{{ current_user.nome }}</p>
-        <small>{{ current_user.email }}</small><br>
-        <small>Perfil: {{ current_user.perfil }}</small>
+        <h5 class="card-title">Faturamento</h5>
+        <h4 class="display-6">R$ {{ '%.2f'|format(faturamento) }}</h4>
+        <small>vendas concluídas</small>
       </div>
     </div>
   </div>

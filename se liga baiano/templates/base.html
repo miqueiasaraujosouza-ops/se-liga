@@ -18,23 +18,16 @@
     </button>
     <div class="collapse navbar-collapse" id="nav">
       <ul class="navbar-nav me-auto">
-        <li class="nav-item">
-          <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{{ url_for('clientes_lista') }}">Clientes</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{{ url_for('produtos_lista') }}">Produtos</a>
-        </li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('clientes_lista') }}">Clientes</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('produtos_lista') }}">Produtos</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('vendas_lista') }}">Vendas</a></li>
       </ul>
       <ul class="navbar-nav">
         <li class="nav-item">
           <span class="navbar-text text-white-50 me-3">{{ current_user.nome }}</span>
         </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{{ url_for('logout') }}">Sair</a>
-        </li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">Sair</a></li>
       </ul>
     </div>
   </div>
@@ -58,5 +51,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{{ url_for('static', filename='validators.js') }}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

@@ -16,7 +16,7 @@ with app.app_context():
         admin = Usuario(
             nome='Administrador',
             email='admin@sgc.com',
-            cpf='52998224725',        # CPF matematicamente válido
+            cpf='52998224725',
             senha_hash=generate_password_hash('Admin@123'),
             perfil='admin'
         )
